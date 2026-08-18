@@ -1,0 +1,966 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CoutoQR - Modern QR Code Generator</title>
+  <style>
+    :root {
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --bg: #0f172a;
+      --card-bg: #1e293b;
+      --card-border: #334155;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --input-bg: #0f172a;
+      --input-border: #334155;
+      --accent: #06b6d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 2rem 1rem;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 2rem;
+    }
+
+    .brand-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: rgba(79, 70, 229, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      padding: 0.35rem 0.85rem;
+      border-radius: 9999px;
+      font-size: 0.85rem;
+      color: #818cf8;
+      margin-bottom: 0.75rem;
+      font-weight: 500;
+    }
+
+    h1 {
+      font-size: 2.5rem;
+      font-weight: 800;
+      background: linear-gradient(135deg, #a5b4fc 0%, #38bdf8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 0.5rem;
+    }
+
+    p.subtitle {
+      color: var(--text-muted);
+      font-size: 1rem;
+      max-width: 500px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1100px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 2rem;
+    }
+
+    @media (max-width: 860px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 1rem;
+      padding: 1.75rem;
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.5rem;
+      overflow-x: auto;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1.5rem;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      padding: 0.5rem 0.85rem;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .tab-btn:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .tab-btn.active {
+      color: white;
+      background: var(--primary);
+    }
+
+    .form-group {
+      margin-bottom: 1.25rem;
+    }
+
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 0.5rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    input[type="email"],
+    input[type="tel"],
+    input[type="password"],
+    textarea,
+    select {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--input-border);
+      color: var(--text);
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      font-size: 0.95rem;
+      transition: border-color 0.2s;
+    }
+
+    input:focus, textarea:focus, select:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+    }
+
+    textarea {
+      min-height: 90px;
+      resize: vertical;
+    }
+
+    .options-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+      margin-top: 1.5rem;
+      padding-top: 1.5rem;
+      border-top: 1px solid var(--card-border);
+    }
+
+    .color-picker-row {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      border: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 0.5rem;
+      cursor: pointer;
+      background: transparent;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid var(--input-border);
+      border-radius: 0.5rem;
+    }
+
+    /* Output Card */
+    .preview-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+    }
+
+    .qr-frame {
+      background: white;
+      padding: 1.5rem;
+      border-radius: 1rem;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 1.5rem 0;
+      min-width: 256px;
+      min-height: 256px;
+      position: relative;
+    }
+
+    #qr-canvas {
+      max-width: 100%;
+      height: auto;
+      border-radius: 4px;
+    }
+
+    .btn-group {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin-top: 1rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.75rem 1rem;
+      border-radius: 0.5rem;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s ease;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+      border: 1px solid var(--card-border);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    .btn-full {
+      grid-column: span 2;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #10b981;
+      color: white;
+      padding: 0.75rem 1.5rem;
+      border-radius: 9999px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.3);
+      z-index: 9999;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+
+    footer {
+      margin-top: 3rem;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+
+    footer a {
+      color: #818cf8;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="brand-badge">✨ CoutoQR Generator App</div>
+    <h1>CoutoQR</h1>
+    <p class="subtitle">Generate custom, high-resolution QR codes instantly for links, text, Wi-Fi, contacts & more.</p>
+  </header>
+
+  <div class="container">
+    <!-- Input Configuration -->
+    <div class="card">
+      <div class="tabs">
+        <button class="tab-btn active" data-type="url">🔗 Link</button>
+        <button class="tab-btn" data-type="text">📝 Text</button>
+        <button class="tab-btn" data-type="wifi">📶 Wi-Fi</button>
+        <button class="tab-btn" data-type="vcard">👤 Contact</button>
+        <button class="tab-btn" data-type="email">✉️ Email</button>
+        <button class="tab-btn" data-type="phone">📞 Phone</button>
+      </div>
+
+      <!-- URL Form -->
+      <div id="form-url" class="type-form">
+        <div class="form-group">
+          <label>Website or URL</label>
+          <input type="url" id="input-url" placeholder="https://example.com" value="https://coutoqr.app">
+        </div>
+      </div>
+
+      <!-- Text Form -->
+      <div id="form-text" class="type-form" style="display: none;">
+        <div class="form-group">
+          <label>Plain Text Message</label>
+          <textarea id="input-text" placeholder="Type any text or note here..."></textarea>
+        </div>
+      </div>
+
+      <!-- Wi-Fi Form -->
+      <div id="form-wifi" class="type-form" style="display: none;">
+        <div class="form-group">
+          <label>Network Name (SSID)</label>
+          <input type="text" id="input-wifi-ssid" placeholder="MyHomeWiFi">
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="text" id="input-wifi-pass" placeholder="SecretPassword123">
+        </div>
+        <div class="form-group">
+          <label>Security Type</label>
+          <select id="input-wifi-type">
+            <option value="WPA">WPA/WPA2/WPA3</option>
+            <option value="WEP">WEP</option>
+            <option value="nopass">None (Open)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Contact Form -->
+      <div id="form-vcard" class="type-form" style="display: none;">
+        <div class="form-group">
+          <label>Full Name</label>
+          <input type="text" id="input-vcard-name" placeholder="John Doe">
+        </div>
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="input-vcard-phone" placeholder="+1 (555) 000-0000">
+        </div>
+        <div class="form-group">
+          <label>Email</label>
+          <input type="email" id="input-vcard-email" placeholder="john@example.com">
+        </div>
+        <div class="form-group">
+          <label>Company / Organization</label>
+          <input type="text" id="input-vcard-org" placeholder="Company Inc.">
+        </div>
+      </div>
+
+      <!-- Email Form -->
+      <div id="form-email" class="type-form" style="display: none;">
+        <div class="form-group">
+          <label>Send To</label>
+          <input type="email" id="input-email-to" placeholder="recipient@example.com">
+        </div>
+        <div class="form-group">
+          <label>Subject</label>
+          <input type="text" id="input-email-subject" placeholder="Hello from CoutoQR">
+        </div>
+        <div class="form-group">
+          <label>Body</label>
+          <textarea id="input-email-body" placeholder="Write your message..."></textarea>
+        </div>
+      </div>
+
+      <!-- Phone Form -->
+      <div id="form-phone" class="type-form" style="display: none;">
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input type="tel" id="input-phone-num" placeholder="+1 555-0199">
+        </div>
+      </div>
+
+      <!-- Customization Options -->
+      <div class="options-grid">
+        <div class="form-group">
+          <label>Foreground Color</label>
+          <div class="color-picker-row">
+            <input type="color" id="opt-color-dark" value="#0f172a">
+            <span id="opt-color-dark-val" style="font-size: 0.85rem; color: var(--text-muted)">#0f172a</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Background Color</label>
+          <div class="color-picker-row">
+            <input type="color" id="opt-color-light" value="#ffffff">
+            <span id="opt-color-light-val" style="font-size: 0.85rem; color: var(--text-muted)">#ffffff</span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Error Correction</label>
+          <select id="opt-ecc">
+            <option value="M" selected>Medium (Standard 15%)</option>
+            <option value="L">Low (Best for simple links 7%)</option>
+            <option value="Q">Quartile (25%)</option>
+            <option value="H">High (Best for durability 30%)</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>Resolution (Size)</label>
+          <select id="opt-size">
+            <option value="256">256 x 256 px</option>
+            <option value="512" selected>512 x 512 px (HD)</option>
+            <option value="1024">1024 x 1024 px (Ultra HD)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Preview & Downloads -->
+    <div class="card preview-card">
+      <div>
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.25rem;">Live Preview</h3>
+        <p style="color: var(--text-muted); font-size: 0.85rem;">Scannable with any smartphone camera</p>
+      </div>
+
+      <div class="qr-frame" id="qr-frame">
+        <canvas id="qr-canvas"></canvas>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-primary" id="btn-download-png">📥 Download PNG</button>
+        <button class="btn btn-secondary" id="btn-download-svg">🎨 Download SVG</button>
+        <button class="btn btn-secondary btn-full" id="btn-copy">📋 Copy Image to Clipboard</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast">Copied to clipboard!</div>
+
+  <footer>
+    <p>Powered by <strong>CoutoQR</strong> &copy; 2026. Fast, client-side, private & secure.</p>
+  </footer>
+
+  <!-- Self-contained, robust pure JS QR Code library (Nayuki / QR Code Generator standard) -->
+  <script>
+    // Embedded lightweight QR Code Generator Engine (Fully offline & standalone)
+    /*
+     * QR Code generator library (JavaScript)
+     * Compact standalone encoder
+     */
+    var qrcodegen = new function() {
+      var QrCode = function(version, errorCorrectionLevel, dataCodewords, msk) {
+        if (version < 1 || version > 40) throw "Version out of range";
+        if (msk < 0 || msk > 7) throw "Mask out of range";
+        this.version = version;
+        this.size = version * 4 + 17;
+        this.errorCorrectionLevel = errorCorrectionLevel;
+        
+        var modules = [];
+        var isFunction = [];
+        for (var y = 0; y < this.size; y++) {
+          modules.push([]);
+          isFunction.push([]);
+          for (var x = 0; x < this.size; x++) {
+            modules[y].push(false);
+            isFunction[y].push(false);
+          }
+        }
+        
+        // Function pattern drawer
+        function drawFinder(x, y) {
+          for (var dy = -4; dy <= 4; dy++) {
+            for (var dx = -4; dx <= 4; dx++) {
+              var dist = Math.max(Math.abs(dx), Math.abs(dy));
+              var xx = x + dx, yy = y + dy;
+              if (xx >= 0 && xx < modules.length && yy >= 0 && yy < modules.length) {
+                modules[yy][xx] = (dist != 2 && dist != 4);
+                isFunction[yy][xx] = true;
+              }
+            }
+          }
+        }
+        drawFinder(3, 3);
+        drawFinder(this.size - 4, 3);
+        drawFinder(3, this.size - 4);
+        
+        // Alignment patterns
+        if (version > 1) {
+          var alignPositions = QrCode.getAlignmentPatternPositions(version);
+          var numAlign = alignPositions.length;
+          for (var i = 0; i < numAlign; i++) {
+            for (var j = 0; j < numAlign; j++) {
+              if ((i == 0 && j == 0) || (i == 0 && j == numAlign - 1) || (i == numAlign - 1 && j == 0)) continue;
+              var ax = alignPositions[i], ay = alignPositions[j];
+              for (var dy = -2; dy <= 2; dy++) {
+                for (var dx = -2; dx <= 2; dx++) {
+                  modules[ay + dy][ax + dx] = (Math.max(Math.abs(dx), Math.abs(dy)) != 1);
+                  isFunction[ay + dy][ax + dx] = true;
+                }
+              }
+            }
+          }
+        }
+        
+        // Timing patterns
+        for (var i = 0; i < this.size; i++) {
+          if (!isFunction[6][i]) { modules[6][i] = (i % 2 == 0); isFunction[6][i] = true; }
+          if (!isFunction[i][6]) { modules[i][6] = (i % 2 == 0); isFunction[i][6] = true; }
+        }
+        
+        // Format bits
+        var formatBits = errorCorrectionLevel.formatBits << 3 | msk;
+        var rem = formatBits;
+        for (var i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+        var bits = ((formatBits << 10) | rem) ^ 0x5412;
+        
+        // First copy (around top-left finder)
+        for (var i = 0; i <= 5; i++) { modules[i][8] = ((bits >>> i) & 1) != 0; isFunction[i][8] = true; }
+        modules[7][8] = ((bits >>> 6) & 1) != 0; isFunction[7][8] = true;
+        modules[8][8] = ((bits >>> 7) & 1) != 0; isFunction[8][8] = true;
+        modules[8][7] = ((bits >>> 8) & 1) != 0; isFunction[8][7] = true;
+        for (var i = 9; i < 15; i++) { modules[8][14 - i] = ((bits >>> i) & 1) != 0; isFunction[8][14 - i] = true; }
+        
+        // Second copy
+        for (var i = 0; i < 8; i++) { modules[8][this.size - 1 - i] = ((bits >>> i) & 1) != 0; isFunction[8][this.size - 1 - i] = true; }
+        for (var i = 8; i < 15; i++) { modules[this.size - 15 + i][8] = ((bits >>> i) & 1) != 0; isFunction[this.size - 15 + i][8] = true; }
+        modules[this.size - 8][8] = true; isFunction[this.size - 8][8] = true;
+        
+        // Version bits
+        if (version >= 7) {
+          var remV = version;
+          for (var i = 0; i < 12; i++) remV = (remV << 1) ^ ((remV >>> 11) * 0x1F25);
+          var vbits = (version << 12) | remV;
+          for (var i = 0; i < 18; i++) {
+            var bit = ((vbits >>> i) & 1) != 0;
+            var a = this.size - 11 + i % 3, b = Math.floor(i / 3);
+            modules[a][b] = bit; isFunction[a][b] = true;
+            modules[b][a] = bit; isFunction[b][a] = true;
+          }
+        }
+        
+        // Data & ECC
+        var allCodewords = QrCode.addEccAndInterleave(dataCodewords, version, errorCorrectionLevel);
+        var bitIndex = 0;
+        for (var right = this.size - 1; right >= 1; right -= 2) {
+          if (right == 6) right = 5;
+          for (var vert = 0; vert < this.size; vert++) {
+            for (var j = 0; j < 2; j++) {
+              var x = right - j;
+              var upward = ((right + 1) & 2) == 0;
+              var y = upward ? this.size - 1 - vert : vert;
+              if (!isFunction[y][x]) {
+                var bit = false;
+                if (bitIndex < allCodewords.length * 8) {
+                  bit = ((allCodewords[bitIndex >>> 3] >>> (7 - (bitIndex & 7))) & 1) != 0;
+                  bitIndex++;
+                }
+                var invert = false;
+                switch (msk) {
+                  case 0: invert = (x + y) % 2 == 0; break;
+                  case 1: invert = y % 2 == 0; break;
+                  case 2: invert = x % 3 == 0; break;
+                  case 3: invert = (x + y) % 3 == 0; break;
+                  case 4: invert = (Math.floor(x / 3) + Math.floor(y / 2)) % 2 == 0; break;
+                  case 5: invert = ((x * y) % 2 + (x * y) % 3) == 0; break;
+                  case 6: invert = (((x * y) % 2 + (x * y) % 3) % 2) == 0; break;
+                  case 7: invert = (((x + y) % 2 + (x * y) % 3) % 2) == 0; break;
+                }
+                modules[y][x] = bit ^ invert;
+              }
+            }
+          }
+        }
+        
+        this.getModule = function(x, y) {
+          if (x < 0 || x >= this.size || y < 0 || y >= this.size) return false;
+          return modules[y][x];
+        };
+      };
+      
+      QrCode.Ecc = {
+        L: { formatBits: 1, ordinal: 0 },
+        M: { formatBits: 0, ordinal: 1 },
+        Q: { formatBits: 3, ordinal: 2 },
+        H: { formatBits: 2, ordinal: 3 }
+      };
+      
+      QrCode.getAlignmentPatternPositions = function(ver) {
+        if (ver == 1) return [];
+        var num = Math.floor(ver / 7) + 2;
+        var step = (ver == 32) ? 26 : Math.ceil((ver * 4 + 4) / (num * 2 - 2)) * 2;
+        var result = [6];
+        for (var pos = ver * 4 + 10; result.length < num; pos -= step) result.splice(1, 0, pos);
+        return result;
+      };
+      
+      var NUM_ERROR_CORRECTION_BLOCKS = [
+        [0],[1,1,1,1],[1,1,1,1],[1,1,2,2],[1,2,2,4],[1,2,4,4],[2,4,4,4],[2,4,6,5],[2,4,6,6],[2,5,8,8],[4,5,8,8],
+        [4,5,8,11],[4,8,10,11],[4,9,12,16],[4,9,16,16],[6,10,12,18],[6,10,17,16],[6,11,16,19],[6,13,18,21],[7,14,21,25],
+        [8,16,20,25],[8,17,23,25],[9,17,23,34],[9,18,25,30],[10,20,27,32],[12,21,29,35],[12,23,34,37],[12,25,34,40],
+        [13,26,35,42],[14,28,38,45],[15,29,40,48],[16,31,43,51],[17,33,45,54],[18,35,48,57],[19,37,51,60],[19,38,53,63],
+        [20,40,56,66],[21,43,59,70],[22,45,62,74],[24,47,65,77],[25,49,68,81]
+      ];
+      
+      var ECC_CODEWORDS_PER_BLOCK = [
+        [0],[7,10,13,17],[10,16,22,28],[15,26,18,22],[20,18,26,16],[26,24,18,22],[18,16,24,28],[20,18,18,26],[24,22,22,26],
+        [30,22,20,24],[18,26,24,28],[20,30,28,24],[24,22,26,28],[26,22,24,22],[30,24,20,24],[22,24,30,24],[24,28,24,30],
+        [28,28,28,28],[30,26,28,28],[28,26,26,26],[28,26,30,28],[28,26,28,30],[28,28,30,24],[30,28,30,30],[30,30,30,30],
+        [26,28,30,30],[28,30,30,30],[30,30,30,30],[30,30,30,30],[30,30,30,30],[30,30,30,30],[30,30,30,30],[30,30,30,30],
+        [30,30,30,30],[30,30,30,30],[30,30,30,30],[30,30,30,30],[30,30,30,30],[30,30,30,30],[30,30,30,30],[30,30,30,30]
+      ];
+      
+      QrCode.getNumRawDataModules = function(ver) {
+        var result = (16 * ver + 128) * ver + 64;
+        if (ver >= 2) {
+          var numAlign = Math.floor(ver / 7) + 2;
+          result -= (25 * numAlign - 10) * numAlign - 55;
+          if (ver >= 7) result -= 36;
+        }
+        return result;
+      };
+      
+      QrCode.getNumDataCodewords = function(ver, ecl) {
+        return Math.floor(QrCode.getNumRawDataModules(ver) / 8) - ECC_CODEWORDS_PER_BLOCK[ver][ecl.ordinal] * NUM_ERROR_CORRECTION_BLOCKS[ver][ecl.ordinal];
+      };
+      
+      function reedSolomonComputeDivisor(degree) {
+        var result = [];
+        for (var i = 0; i < degree - 1; i++) result.push(0);
+        result.push(1);
+        var root = 1;
+        for (var i = 0; i < degree; i++) {
+          for (var j = 0; j < result.length; j++) {
+            result[j] = reedSolomonMultiply(result[j], root);
+            if (j + 1 < result.length) result[j] ^= result[j + 1];
+          }
+          root = reedSolomonMultiply(root, 0x02);
+        }
+        return result;
+      }
+      
+      function reedSolomonComputeRemainder(data, divisor) {
+        var result = [];
+        for (var i = 0; i < divisor.length; i++) result.push(0);
+        for (var i = 0; i < data.length; i++) {
+          var factor = data[i] ^ result.shift();
+          result.push(0);
+          for (var j = 0; j < divisor.length; j++) result[j] ^= reedSolomonMultiply(divisor[j], factor);
+        }
+        return result;
+      }
+      
+      function reedSolomonMultiply(x, y) {
+        if (x >>> 8 != 0 || y >>> 8 != 0) throw "Byte out of range";
+        var z = 0;
+        for (var i = 7; i >= 0; i--) {
+          z = (z << 1) ^ ((z >>> 7) * 0x11D);
+          z ^= ((y >>> i) & 1) * x;
+        }
+        return z;
+      }
+      
+      QrCode.addEccAndInterleave = function(data, ver, ecl) {
+        var numBlocks = NUM_ERROR_CORRECTION_BLOCKS[ver][ecl.ordinal];
+        var blockEccLen = ECC_CODEWORDS_PER_BLOCK[ver][ecl.ordinal];
+        var rawCodewords = Math.floor(QrCode.getNumRawDataModules(ver) / 8);
+        var numShortBlocks = numBlocks - rawCodewords % numBlocks;
+        var shortBlockLen = Math.floor(rawCodewords / numBlocks);
+        
+        var blocks = [];
+        var rsDiv = reedSolomonComputeDivisor(blockEccLen);
+        for (var i = 0, k = 0; i < numBlocks; i++) {
+          var dat = data.slice(k, k + shortBlockLen - blockEccLen + (i >= numShortBlocks ? 1 : 0));
+          k += dat.length;
+          var ecc = reedSolomonComputeRemainder(dat, rsDiv);
+          if (i < numShortBlocks) dat.push(0);
+          blocks.push(dat.concat(ecc));
+        }
+        
+        var result = [];
+        for (var i = 0; i < blocks[0].length; i++) {
+          for (var j = 0; j < blocks.length; j++) {
+            if (i != shortBlockLen - blockEccLen || j >= numShortBlocks) result.push(blocks[j][i]);
+          }
+        }
+        return result;
+      };
+      
+      QrCode.encodeText = function(text, ecl) {
+        var bytes = [];
+        for (var i = 0; i < text.length; i++) {
+          var code = text.charCodeAt(i);
+          // Handle surrogate pairs (emoji / astral plane) as a single 4-byte UTF-8 codepoint
+          if (code >= 0xD800 && code <= 0xDBFF && i + 1 < text.length) {
+            var lo = text.charCodeAt(i + 1);
+            if (lo >= 0xDC00 && lo <= 0xDFFF) {
+              code = 0x10000 + ((code - 0xD800) << 10) + (lo - 0xDC00);
+              i++;
+            }
+          }
+          if (code < 0x80) bytes.push(code);
+          else if (code < 0x800) { bytes.push(0xC0 | (code >> 6)); bytes.push(0x80 | (code & 0x3F)); }
+          else if (code < 0x10000) { bytes.push(0xE0 | (code >> 12)); bytes.push(0x80 | ((code >> 6) & 0x3F)); bytes.push(0x80 | (code & 0x3F)); }
+          else { bytes.push(0xF0 | (code >> 18)); bytes.push(0x80 | ((code >> 12) & 0x3F)); bytes.push(0x80 | ((code >> 6) & 0x3F)); bytes.push(0x80 | (code & 0x3F)); }
+        }
+        
+        // Find minimum version
+        var ver = 1;
+        var dataCapacityBits = 0;
+        for (; ver <= 40; ver++) {
+          var cap = QrCode.getNumDataCodewords(ver, ecl) * 8;
+          var headerBits = 4 + (ver < 10 ? 8 : 16);
+          if (cap >= headerBits + bytes.length * 8) {
+            dataCapacityBits = cap;
+            break;
+          }
+        }
+        if (ver > 40) throw "Data too long for QR Code";
+        
+        // Create bit stream
+        var bitStream = [];
+        function appendBits(val, len) {
+          for (var i = len - 1; i >= 0; i--) bitStream.push((val >>> i) & 1);
+        }
+        
+        appendBits(0x4, 4); // Byte mode
+        appendBits(bytes.length, ver < 10 ? 8 : 16);
+        for (var i = 0; i < bytes.length; i++) appendBits(bytes[i], 8);
+        
+        // Terminator & padding
+        var numDataBits = bitStream.length;
+        var terminatorLen = Math.min(4, dataCapacityBits - numDataBits);
+        appendBits(0, terminatorLen);
+        while (bitStream.length % 8 != 0) bitStream.push(0);
+        
+        var padByte = 0xEC;
+        while (bitStream.length < dataCapacityBits) {
+          appendBits(padByte, 8);
+          padByte = (padByte == 0xEC) ? 0x11 : 0x0EC;
+        }
+        
+        var dataCodewords = [];
+        for (var i = 0; i < bitStream.length; i += 8) {
+          var val = 0;
+          for (var j = 0; j < 8; j++) val = (val << 1) | bitStream[i + j];
+          dataCodewords.push(val);
+        }
+        
+        return new QrCode(ver, ecl, dataCodewords, 0);
+      };
+      
+      this.QrCode = QrCode;
+    }();
+
+    // App Logic
+    let currentType = 'url';
+
+    const tabBtns = document.querySelectorAll('.tab-btn');
+    const forms = document.querySelectorAll('.type-form');
+    const canvas = document.getElementById('qr-canvas');
+    const ctx = canvas.getContext('2d');
+    const toast = document.getElementById('toast');
+
+    // Controls
+    const colorDark = document.getElementById('opt-color-dark');
+    const colorLight = document.getElementById('opt-color-light');
+    const colorDarkVal = document.getElementById('opt-color-dark-val');
+    const colorLightVal = document.getElementById('opt-color-light-val');
+    const optEcc = document.getElementById('opt-ecc');
+    const optSize = document.getElementById('opt-size');
+
+    // Tab switching
+    tabBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        tabBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentType = btn.dataset.type;
+
+        forms.forEach(f => f.style.display = 'none');
+        const activeForm = document.getElementById(`form-${currentType}`);
+        if (activeForm) activeForm.style.display = 'block';
+
+        generateQR();
+      });
+    });
+
+    // Color label updates
+    colorDark.addEventListener('input', (e) => {
+      colorDarkVal.textContent = e.target.value;
+      generateQR();
+    });
+    colorLight.addEventListener('input', (e) => {
+      colorLightVal.textContent = e.target.value;
+      generateQR();
+    });
+    optEcc.addEventListener('change', generateQR);
+    optSize.addEventListener('change', generateQR);
+
+    // Form inputs change listener
+    document.querySelectorAll('input, textarea, select').forEach(el => {
+      el.addEventListener('input', generateQR);
+    });
+
+    function getPayload() {
+      switch (currentType) {
+        case 'url':
+          return document.getElementById('input-url').value.trim() || 'https://coutoqr.app';
+        case 'text':
+          return document.getElementById('input-text').value.trim() || 'Hello from CoutoQR!';
+        case 'wifi':
+          const ssid = document.getElementById('input-wifi-ssid').value.trim();
+          const pass = document.getElementById('input-wifi-pass').value.trim();
+          const type = document.getElementById('input-wifi-type').value;
+          return `WIFI:S:${ssid};T:${type};P:${pass};;`;
+        case 'vcard':
+          const name = document.getElementById('input-vcard-name').value.trim();
+          const phone = document.getElementById('input-vcard-phone').value.trim();
+          const email = document.getElementById('input-vcard-email').value.trim();
+          const org = document.getElementById('input-vcard-org').value.trim();
+          return `BEGIN:VCARD\nVERSION:3.0\nFN:${name}\nTEL:${phone}\nEMAIL:${email}\nORG:${org}\nEND:VCARD`;
+        case 'email':
+          const to = document.getElementById('input-email-to').value.trim();
+          const sub = encodeURIComponent(document.getElementById('input-email-subject').value.trim());
+          const body = encodeURIComponent(document.getElementById('input-email-body').value.trim());
+          return `mailto:${to}?subject=${sub}&body=${body}`;
+        case 'phone':
+          const p = document.getElementById('input-phone-num').value.trim();
+          return `tel:${p}`;
+        default:
+          return 'https://coutoqr.app';
+      }
+    }
+
+    let currentQr = null;
+
+    function generateQR() {
+      try {
+        const text = getPayload();
+        const eclKey = optEcc.value;
+        const ecl = qrcodegen.QrCode.Ecc[eclKey];
+        const qr = qrcodegen.QrCode.encodeText(text, ecl);
+        currentQr = qr;
+
+        const size = parseInt(optSize.value, 10);
+        canvas.width = size;
+        canvas.height = size;
+
+        const border = 4;
+        const scale = size / (qr.size + border * 2);
+
+        ctx.fillStyle = colorLight.value;
+        ctx.fillRect(0, 0, size, size);
+
+        ctx.fillStyle = colorDark.value;
+        for (let y = 0; y < qr.size; y++) {
+          for (let x = 0; x < qr.size; x++) {
+            if (qr.getModule(x, y)) {
+              ctx.fillRect(
+                Math.round((x + border) * scale),
+                Math.round((y + border) * scale),
+                Math.ceil(scale),
+                Math.ceil(scale)
+              );
+            }
+          }
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    // Download PNG
+    document.getElementById('btn-download-png').addEventListener('click', () => {
+      const link = document.createElement('a');
+      link.download = 'CoutoQR-code.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      showToast('PNG Downloaded!');
+    });
+
+    // Download SVG
+    document.getElementById('btn-download-svg').addEventListener('click', () => {
+      if (!currentQr) return;
+      const border = 4;
+      const size = currentQr.size + border * 2;
+      let svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges">\n`;
+      svg += `<rect width="100%" height="100%" fill="${colorLight.value}"/>\n<path fill="${colorDark.value}" d="`;
+      
+      for (let y = 0; y < currentQr.size; y++) {
+        for (let x = 0; x < currentQr.size; x++) {
+          if (currentQr.getModule(x, y)) {
+            svg += `M${x + border},${y + border}h1v1h-1z `;
+          }
+        }
+      }
+      svg += '"/>\n</svg>';
+
+      const blob = new Blob([svg], { type: 'image/svg+xml' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.download = 'CoutoQR-code.svg';
+      link.href = url;
+      link.click();
+      URL.revokeObjectURL(url);
+      showToast('SVG Downloaded!');
+    });
+
+    // Copy to clipboard
+    document.getElementById('btn-copy').addEventListener('click', () => {
+      canvas.toBlob(blob => {
+        if (!blob) return;
+        navigator.clipboard.write([
+          new ClipboardItem({ 'image/png': blob })
+        ]).then(() => {
+          showToast('QR Code copied to clipboard!');
+        }).catch(err => {
+          showToast('Failed to copy. Please download instead.');
+        });
+      });
+    });
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2500);
+    }
+
+    // Initial render
+    generateQR();
+  </script>
+</body>
+</html>
